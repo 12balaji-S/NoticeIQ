@@ -1,5 +1,7 @@
 import streamlit as st
 
+from notice_parser import analyze_notice
+
 st.set_page_config(page_title="NoticeIQ", layout="centered")
 
 st.title("NoticeIQ")
@@ -15,30 +17,20 @@ if st.button("Analyze notice"):
     if not notice.strip():
         st.warning("Paste some notice text first.")
     else:
-        lines = [line.strip() for line in notice.splitlines() if line.strip()]
-        categories = {
-            "Possible deadlines": [
-                "deadline", "due date", "last date", "submit by", "no later than"
-            ],
-            "Possible eligibility requirements": [
-                "eligible", "eligibility", "qualification", "must have",
-                "minimum", "criteria", "required"
-            ],
-            "Possible actions": [
-                "apply", "submit", "register", "upload", "attend",
-                "contact", "pay", "bring"
-            ],
-        }
-
-        for heading, keywords in categories.items():
-            matches = [
-                line for line in lines
-                if any(keyword in line.casefold() for keyword in keywords)
-            ]
-
+        results = analyze_notice(notice)
+        displayed_sentences = {}
+        for heading, matches in results.items():
             st.subheader(heading)
             if matches:
-                for line in matches:
-                    st.write(f"- {line}")
+                for sentence in matches:
+                    key = sentence.casefold()
+                    if key in displayed_sentences:
+                        st.caption(
+                            f"Same sentence already shown under "
+                            f"{displayed_sentences[key]}."
+                        )
+                    else:
+                        st.write(f"- {sentence}")
+                        displayed_sentences[key] = heading
             else:
-                st.write("No matching lines found.")
+                st.write("No matching sentences found.")
